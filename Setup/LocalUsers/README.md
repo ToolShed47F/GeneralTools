@@ -71,3 +71,19 @@ Get-CimInstance Win32_UserProfile | Where-Object LocalPath -like "*設定ユー�
 - 管理者として開いていないと「アクセスは拒否されました」になる(プロンプトが `C:\Windows\system32>` なら管理者)
 - ドメイン参加中のPCでは、ドメインのパスワードポリシー(既定: 7文字以上、大文字・小文字・数字・記号のうち3種類以上)がローカルユーザーにもかかる
 - `-PasswordNeverExpires` を付けないユーザーは、有効期限(既定42日)が来るとログオン時に変更を求められる
+
+## パスワードを空にする(検証用PC向け)
+
+**状態: 検証済み**
+
+管理者のPowerShellで実行します。
+
+```powershell
+Set-LocalUser -Name "tanaka" -Password (New-Object System.Security.SecureString)
+Set-LocalUser -Name "kanri" -Password (New-Object System.Security.SecureString)
+
+```
+
+- `Get-LocalUser` の `PasswordRequired` は True のまま表示されることがある。確認はサインインし直して、パスワードなしで入れるかどうかで行う
+- Windows の既定では、空パスワードのアカウントは画面からのサインインにしか使えない(`LimitBlankPasswordUse = 1`)。ネットワーク越しのログオンや、VirtualBox の guestcontrol では使えない
+- 空パスワードの管理者アカウントは、検証用のVM以外では作らない

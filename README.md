@@ -6,4 +6,4 @@
 |---|---|
 | [ActiveDirectory](ActiveDirectory/) | CSVからADユーザーを一括作成するPowerShellスクリプト |
 | [AutoHotkey](AutoHotkey/) | CapsキーでのIME切り替えやキーボードでのマウス操作などをするAutoHotkey v2スクリプト |
-| [Setup](Setup/) | PCキッティング用スクリプト(ローカルユーザー作成、PC名変更、初回ログオンのウィザード抑止・プライバシー設定) |
+| [Setup](Setup/) | PCキッティング用スクリプト(ローカルユーザー作成、PC名変更、初回ログオンのウィザード抑止・プライバシー設定、ホストからVMへのコマンド送信) |
