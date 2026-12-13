@@ -262,7 +262,7 @@ Google の検索結果はコマンドでは取れない(2026年12月時点)。
 Start-Process "https://www.google.com/search?q=$([uri]::EscapeDataString('powershell 配列'))"
 ```
 
-DuckDuckGo の HTML 版からなら、検索結果のタイトルと URL を取り出せる(PowerShell 7 で動作確認済み)。
+DuckDuckGo の HTML 版からなら、検索結果のタイトルと URL を取り出せる(5.1 / 7 で動作確認済み)。
 
 ```powershell
 $q = 'powershell 配列'
@@ -290,7 +290,46 @@ $r.Links.href        # ページ内のリンク先の一覧
 
 - 文字コードが UTF-8 でないページ(古い Shift_JIS のページなど)は、`UTF8` を `GetEncoding('shift_jis')` に変える。
 - JavaScript で中身を表示するページは、この方法では中身が取れない。
-## MS-IMEに単語登録する
+
+URL を打たずに済ませるなら、[Add-MyCommand](#自作コマンドをその場で登録するadd-mycommand) で次の2つを登録しておく(5.1 / 7 で動作確認済み)。`ddg` で検索すると番号付きで一覧が出て、`page 番号` でそのページの中身が出る。
+
+```powershell
+Add-MyCommand ddg {
+    $q = $args -join ' '
+    $html = (Invoke-WebRequest "https://html.duckduckgo.com/html/?q=$([uri]::EscapeDataString($q))" -UseBasicParsing).Content
+    $i = 0
+    $global:SearchResults = @([regex]::Matches($html, '<a[^>]*class="result__a"[^>]*href="([^"]+)"[^>]*>(.*?)</a>') | ForEach-Object {
+        $url = $_.Groups[1].Value
+        if ($url -match 'uddg=([^&]+)') { $url = [uri]::UnescapeDataString($Matches[1]) }
+        $i++
+        [pscustomobject]@{ No = $i; Title = [Net.WebUtility]::HtmlDecode(($_.Groups[2].Value -replace '<[^>]+>', '')); Url = $url }
+    })
+    if ($global:SearchResults.Count -eq 0) { Write-Warning '0件でした。続けて検索するとロボット確認になることがあるので、少し時間をおいてください。'; return }
+    $global:SearchResults | Format-Table -AutoSize -Wrap
+}
+
+Add-MyCommand page {
+    param([Parameter(Mandatory)]$Target)
+    $url = if ("$Target" -match '^\d+$') { ($global:SearchResults | Where-Object No -eq ([int]$Target)).Url } else { "$Target" }
+    if (-not $url) { Write-Warning 'その番号の検索結果がありません。先に ddg で検索してください。'; return }
+    $r = Invoke-WebRequest $url -UseBasicParsing
+    $html = [Text.Encoding]::UTF8.GetString($r.RawContentStream.ToArray())
+    $text = $html -replace '(?s)<(script|style)[^>]*>.*?</\1>', '' -replace '<[^>]+>', '' -replace '(\s*\n){2,}', "`n"
+    [Net.WebUtility]::HtmlDecode($text)
+}
+```
+
+使い方:
+
+```powershell
+ddg powershell 配列      # 番号付きで一覧が出る(引用符はいらない)
+page 3                   # 3番のページの中身
+page 3 | more            # 長いときは1画面ずつ
+page https://example.com # URL を直接渡してもよい
+```
+
+- 5.1 では日本語のタイトルがあると表の列が少しずれるが、内容は正しい。
+- 検索結果は `$SearchResults` に残っているので、`$SearchResults[2].Url` のように URL だけ取り出すこともできる(0 から数えるので 3番は `[2]`)。## MS-IMEに単語登録する
 
 標準のコマンドはないので、自作スクリプト [ImeWord.ps1](../../IME/ImeWord/) を使う。
 
