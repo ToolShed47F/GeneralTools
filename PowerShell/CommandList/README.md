@@ -14,6 +14,8 @@
 - [MS-IMEに単語登録する](#ms-imeに単語登録する)
 - [キーの割り当てを変更する](#キーの割り当てを変更する)
 - [実行ポリシーと言語モードの確認](#実行ポリシーと言語モードの確認)
+- [プロファイル](#プロファイル)
+- [自作コマンドをその場で登録する(Add-MyCommand)](#自作コマンドをその場で登録するadd-mycommand)
 - [PowerShell 7 のインストール](#powershell-7-のインストール)
 - [GitHub Copilot CLI](#github-copilot-cli)
 
@@ -196,6 +198,80 @@ $ExecutionContext.SessionState.LanguageMode
 Set-ExecutionPolicy -Scope Process Bypass
 powershell.exe -ExecutionPolicy Bypass -NoExit -Command ". 'C:\path\to\script.ps1'"
 ```
+
+## プロファイル
+
+プロファイルは PowerShell の起動時に自動で読み込まれるスクリプト。初期状態では**ファイルは存在しない**(`$PROFILE` にパスが入っているだけ)。
+
+```powershell
+$PROFILE                # 保存場所のパス
+Test-Path $PROFILE      # False なら、まだファイルがない
+if (-not (Test-Path $PROFILE)) { New-Item $PROFILE -Force | Out-Null }   # 作成
+edit $PROFILE           # 編集
+. $PROFILE              # 編集後、今の画面に読み込み直す
+$PROFILE | Select-Object *Host* | Format-List   # 全ユーザー共通用などを含めた一覧
+```
+
+| | プロファイルのパス |
+|---|---|
+| Windows PowerShell 5.1 | `ドキュメント\WindowsPowerShell\Microsoft.PowerShell_profile.ps1` |
+| PowerShell 7 | `ドキュメント\PowerShell\Microsoft.PowerShell_profile.ps1` |
+
+- 5.1 と 7 は別のファイル。両方で使うならそれぞれに書く。
+- 「ドキュメント」を OneDrive でバックアップしていると `OneDrive\ドキュメント\...` の下になり、他のPCにも同期される。
+- 読み込まれるには実行ポリシーが `RemoteSigned` などになっている必要がある(PowerShell 7 は最初から `RemoteSigned`)。
+- 日本語を書くなら UTF-8(BOM付き)で保存する(BOM がないと 5.1 で文字化けする)。
+
+## 自作コマンドをその場で登録する(Add-MyCommand)
+
+`Set-Alias` は引数付きのコマンドを登録できないので、関数として登録する。
+次の `Add-MyCommand` をプロファイルに入れておくと、登録したコマンドがすぐ使えて、プロファイルにも保存される(PowerShell 7 / 5.1 で動作確認済み)。
+
+最初に1回だけ実行する:
+
+```powershell
+if (-not (Test-Path $PROFILE)) { New-Item $PROFILE -Force | Out-Null }
+$enc = if ($PSVersionTable.PSVersion.Major -ge 6) { 'utf8BOM' } else { 'UTF8' }
+Add-Content $PROFILE -Encoding $enc -Value @'
+
+# 自作コマンドを今すぐ使えるようにし、プロファイルにも保存する
+function Add-MyCommand {
+    param(
+        [Parameter(Mandatory)][string]$Name,
+        [Parameter(Mandatory)][scriptblock]$Body
+    )
+    if (Select-String -Path $PROFILE -Pattern "^function $([regex]::Escape($Name)) \{" -Quiet) {
+        Write-Warning "$Name は登録済みです。変更するときは edit `$PROFILE で直接書き換えてください。"
+        return
+    }
+    Set-Item -Path "function:global:$Name" -Value $Body
+    $enc = if ($PSVersionTable.PSVersion.Major -ge 6) { 'utf8BOM' } else { 'UTF8' }
+    Add-Content $PROFILE -Encoding $enc -Value "`nfunction $Name {$Body}"
+    "$Name を登録しました"
+}
+'@
+. $PROFILE
+```
+
+使い方:
+
+```powershell
+Add-MyCommand ll { Get-ChildItem -Force @args }     # @args で引数をそのまま渡す
+Add-MyCommand gt { Set-Location "$HOME\Documents" }
+
+# このコマンド一覧を取得する(キーワードを付けるとその節だけ表示)
+Add-MyCommand cmdlist {
+    param([string]$Keyword)
+    $text = Invoke-RestMethod 'https://raw.githubusercontent.com/ToolShed47F/GeneralTools/main/PowerShell/CommandList/README.md'
+    if (-not $Keyword) { return $text }
+    ($text -split '(?m)^(?=## )') | Where-Object { $_ -match '^## ' -and $_ -notmatch '^## 目次' -and $_ -match [regex]::Escape($Keyword) }
+}
+cmdlist ごみ箱
+```
+
+- 同じ名前を2回登録しようとすると警告を出して止まる。変更・削除は `edit $PROFILE` で直接書き換える。
+- 貼り付けるときは `'@` が行の先頭にあることを確認する(ないと `>>` のまま終わらない)。
+- raw の URL は GitHub 側のキャッシュで、更新直後の数分間は古い内容が返ることがある。
 
 ## PowerShell 7 のインストール
 
