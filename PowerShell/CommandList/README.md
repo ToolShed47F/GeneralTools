@@ -12,6 +12,7 @@
 - [URLをEdgeで開く](#urlをedgeで開く)
 - [GitHubのREADMEを取得して表示する](#githubのreadmeを取得して表示する)
 - [MS-IMEに単語登録する](#ms-imeに単語登録する)
+- [キーの割り当てを変更する](#キーの割り当てを変更する)
 - [実行ポリシーと言語モードの確認](#実行ポリシーと言語モードの確認)
 - [PowerShell 7 のインストール](#powershell-7-のインストール)
 - [GitHub Copilot CLI](#github-copilot-cli)
@@ -132,6 +133,49 @@ Invoke-RestMethod https://api.github.com/repos/ToolShed47F/GeneralTools/readme -
 . .\ImeWord.ps1
 Add-ImeWord くろーど Claude
 Add-ImeWord めあど example@example.com 短縮よみ
+```
+
+## キーの割り当てを変更する
+
+ソフトを入れずに、あるキーを別のキーとして動かすにはレジストリ「Scancode Map」を使う。管理者権限と再起動が必要で、PCの全ユーザー・全キーボードに効く。
+
+```powershell
+# 管理者として実行した PowerShell で
+# 例: CapsLock(英数キー)を 半角/全角 キーにする
+$map = [byte[]](0,0,0,0, 0,0,0,0, 2,0,0,0, 0x29,0x00,0x3A,0x00, 0,0,0,0)
+New-ItemProperty -Path 'HKLM:\SYSTEM\CurrentControlSet\Control\Keyboard Layout' `
+    -Name 'Scancode Map' -PropertyType Binary -Value $map -Force
+# 再起動すると反映される
+```
+
+```powershell
+# CapsLock と 半角/全角 を入れ替える(大文字固定も残したい場合)
+$map = [byte[]](0,0,0,0, 0,0,0,0, 3,0,0,0, 0x29,0x00,0x3A,0x00, 0x3A,0x00,0x29,0x00, 0,0,0,0)
+
+# CapsLock を左Ctrlにする
+$map = [byte[]](0,0,0,0, 0,0,0,0, 2,0,0,0, 0x1D,0x00,0x3A,0x00, 0,0,0,0)
+```
+
+```powershell
+# 元に戻す(再起動で反映)
+Remove-ItemProperty -Path 'HKLM:\SYSTEM\CurrentControlSet\Control\Keyboard Layout' -Name 'Scancode Map'
+```
+
+- 値の並び: 先頭8バイトが0 → 「置き換えの数+1」(4バイト) → 置き換えごとに「新しいキー(2バイト)+元のキー(2バイト)」 → 最後に0を4バイト。
+- 主なスキャンコード: CapsLock `3A` / 半角全角 `29` / 左Ctrl `1D` / 左Alt `38` / 無変換 `7B` / 変換 `79` / カタカナひらがな `70`
+- スキャンコードはキーの物理的な位置の番号。**英語配列のキーボードでは `29` は「`」キー**なので、上の例では CapsLock で「`」が入力される(英語配列で置き換えが効くことは確認済み。日本語配列での 半角/全角 の動作は未検証)。
+- キー1つを別のキー1つに置き換えるだけ。ショートカット(Alt+` など)の割り当てやアプリごとの設定はできない。
+
+標準の設定画面で変えられるもの:
+
+- IME のオン/オフに使うキー: 設定 → 時刻と言語 → 言語と地域 → 日本語の「…」→ 言語のオプション → Microsoft IME → キーとタッチのカスタマイズ(無変換・変換・Ctrl+Space・Shift+Space に割り当て可能)
+- Copilot キー: 設定 → 個人用設定 → テキスト入力
+- PrintScreen キー: 設定 → アクセシビリティ → キーボード
+
+それ以上の割り当てが必要なら PowerToys(Keyboard Manager)を使う。PowerToys は Windows 11 に標準では入っていない。
+
+```powershell
+winget install --id Microsoft.PowerToys --source winget
 ```
 
 ## 実行ポリシーと言語モードの確認
