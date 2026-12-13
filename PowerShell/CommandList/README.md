@@ -227,9 +227,10 @@ $PROFILE | Select-Object *Host* | Format-List   # 全ユーザー共通用など
 `Set-Alias` は引数付きのコマンドを登録できないので、関数として登録する。
 次の `Add-MyCommand` をプロファイルに入れておくと、登録したコマンドがすぐ使えて、プロファイルにも保存される(PowerShell 7 / 5.1 で動作確認済み)。
 
-最初に1回だけ実行する:
+最初に1回だけ実行する(1行目の実行ポリシーの設定は**ユーザーごと**に必要。PowerShell 7 では不要):
 
 ```powershell
+Set-ExecutionPolicy -Scope CurrentUser RemoteSigned   # 5.1 でプロファイルを読み込めるようにする
 if (-not (Test-Path $PROFILE)) { New-Item $PROFILE -Force | Out-Null }
 $enc = if ($PSVersionTable.PSVersion.Major -ge 6) { 'utf8BOM' } else { 'UTF8' }
 Add-Content $PROFILE -Encoding $enc -Value @'
@@ -269,6 +270,7 @@ Add-MyCommand cmdlist {
 cmdlist ごみ箱
 ```
 
+- 「このシステムではスクリプトの実行が無効になっているため…」と出たら、そのユーザーで実行ポリシーを設定していない。`Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` を実行してから `. $PROFILE` だけやり直す(最初の手順を全部やり直すと `Add-MyCommand` が二重に書き込まれる)。
 - 同じ名前を2回登録しようとすると警告を出して止まる。変更・削除は `edit $PROFILE` で直接書き換える。
 - 貼り付けるときは `'@` が行の先頭にあることを確認する(ないと `>>` のまま終わらない)。
 - raw の URL は GitHub 側のキャッシュで、更新直後の数分間は古い内容が返ることがある。
