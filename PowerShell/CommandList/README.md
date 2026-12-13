@@ -128,6 +128,17 @@ Invoke-RestMethod https://api.github.com/repos/ToolShed47F/GeneralTools/readme -
 - 非公開リポジトリは上の方法では取れない。GitHub CLI にログイン済みなら `gh repo view <所有者>/<リポジトリ>` で表示できる。
 - PowerShell 7 なら `| Show-Markdown` を付けると見出しなどに色が付く。
 
+5.1 で整えて読みたいときは、一時フォルダ(`$env:TEMP`)に `.md` で書き出してメモ帳で開く。メモ帳が Markdown として表示する。
+
+```powershell
+$f = "$env:TEMP\view.md"
+Invoke-RestMethod https://raw.githubusercontent.com/ToolShed47F/GeneralTools/main/README.md | Set-Content $f -Encoding UTF8
+notepad $f
+```
+
+- `Invoke-RestMethod ...` の部分を別の取得コマンド(`cmdlist ごみ箱` など)に変えれば、何でもメモ帳で開ける。
+- 一時フォルダはちょっとの間だけ使うファイルの置き場所。毎回同じ名前で上書きされるので、ファイルが増えていくことはない。
+
 ## MS-IMEに単語登録する
 
 標準のコマンドはないので、自作スクリプト [ImeWord.ps1](../../IME/ImeWord/) を使う。
