@@ -6,6 +6,7 @@
 ## 目次
 
 - [大文字と小文字の区別](#大文字と小文字の区別)
+- [コマンドを調べる(Get-Command / Get-Help)](#コマンドを調べるget-command--get-help)
 - [ごみ箱](#ごみ箱)
 - [別のドライブに移動する](#別のドライブに移動する)
 - [コマンドを続けて実行する(cd してから ls)](#コマンドを続けて実行するcd-してから-ls)
@@ -50,6 +51,20 @@ $abc                                 # $Abc と同じ変数
 ```
 
 - Windows のファイル名やパスも区別しない。Linux / macOS の PowerShell 7 ではパスは区別される。
+## コマンドを調べる(Get-Command / Get-Help)
+
+```powershell
+Get-Command *rename*             # 名前に rename が入るコマンドを探す(別名: gcm)
+Get-Command -Verb Remove         # 動詞で探す(Remove-○○)
+Get-Command -Noun Item           # 名詞で探す(○○-Item)
+Get-Help Rename-Item             # 使い方を見る(help Rename-Item でもよい)
+Get-Help Rename-Item -Examples   # 使用例だけ見る
+Get-Help Rename-Item -Online     # 公式の説明をブラウザで開く
+Get-Alias ren                    # 省略形の正体を調べる(ren → Rename-Item)
+```
+
+- 最初は `Get-Help` の説明が短い。管理者として `Update-Help` を一度実行すると詳しい説明が入る。
+
 ## ごみ箱
 
 エクスプローラーの「ごみ箱」は仮想フォルダなので、そのままでは `cd` できない。
