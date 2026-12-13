@@ -42,3 +42,33 @@ Get-Service | Where-Object { $_.DisplayName -match 'SKYSEA|LanScope|Intune|Confi
 ```
 
 - 名前に当たりがなければ、`Get-Service | Sort-Object DisplayName` で一覧を見て探す
+
+## 5. ドメイン / ワークグループ
+
+```powershell
+Get-CimInstance Win32_ComputerSystem | Select-Object Name, PartOfDomain, Domain, Workgroup
+
+```
+
+- `PartOfDomain` が `False` ならワークグループ(何も設定していなければ `WORKGROUP`)
+
+## 6. 自分の権限と、このPCの管理者
+
+```powershell
+whoami /groups                    # 自分が入っているグループ
+net localgroup administrators     # このPCの管理者グループのメンバー
+
+```
+
+- `whoami /groups` に `BUILTIN\Administrators` があれば管理者。一般ユーザーでも両方実行できる
+
+## 7. PowerShell の実行ポリシー
+
+```powershell
+Get-ExecutionPolicy -List
+
+```
+
+- `MachinePolicy` / `UserPolicy` が `Undefined` 以外なら、グループポリシー(ADやローカルグループポリシー)で固定されている
+
+※ 5〜7 は後から追記した分で、検証用PCでの実行確認はまだ。
