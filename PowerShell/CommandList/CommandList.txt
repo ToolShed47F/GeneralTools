@@ -20,6 +20,8 @@ irm https://github.com/ToolShed47F/GeneralTools/raw/main/PowerShell/CommandList/
 ・「ファイル・フォルダの作成」
 ・「ターミナル内でテキストを編集する(edit)」
 ・「URLをEdgeで開く」
+・「スクリーンショットを好きなフォルダに保存する」
+・「エクスプローラーのアドレスバーで入力を補完する」
 ・「GitHubのREADMEを取得して表示する」
 ・「検索結果のURLとWebページの中身を取得する」
 ・「MS-IMEに単語登録する」
@@ -192,6 +194,58 @@ Start-Process msedge "https://a.example.com https://b.example.com"    # 複数�
 Start-Process "microsoft-edge:https://www.example.com"                # 既定ブラウザに関係なくEdge
 Start-Process "https://www.example.com"                               # 既定のブラウザで開く
 └────────────────────────────────────────
+
+■ スクリーンショットを好きなフォルダに保存する
+------------------------------------------------------------
+
+Win + Shift + S で切り取った画像はクリップボードに入っているので、PowerShell から好きな場所に保存できる。保存先を毎回選ばなくてよい。
+
+「Add-MyCommand」 で登録しておく(5.1 / 7 で動作確認済み):
+
+┌────────────────────────────────────────
+Add-MyCommand snap {
+    param([Parameter(Mandatory)][string]$Name)
+    Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+    $img = [Windows.Forms.Clipboard]::GetImage()
+    if (-not $img) { Write-Warning 'クリップボードに画像がありません。先に Win+Shift+S で切り取ってください。'; return }
+    if (-not (Test-Path images)) { New-Item -ItemType Directory images | Out-Null }
+    if ($Name -notmatch '\.png$') { $Name += '.png' }
+    $path = Join-Path (Resolve-Path images) $Name
+    if (Test-Path $path) { Write-Warning "$Name はもうあります。別の名前にしてください。"; return }
+    $img.Save($path, [Drawing.Imaging.ImageFormat]::Png)
+    "![$($Name -replace '\.png$','')](images/$Name)"
+}
+└────────────────────────────────────────
+
+使い方:
+
+┌────────────────────────────────────────
+cd 手順書のフォルダ
+# Win + Shift + S で切り取ってから
+snap 04-settings      # .\images\04-settings.png に保存
+└────────────────────────────────────────
+
+・今いるフォルダの下の images に保存する(なければ作る)。
+・保存すると、Markdown にそのまま貼れる !04-settings が表示される。
+・同じ名前のファイルがあるときは上書きせずに止まる。
+・切り取りツールの自動保存先(ピクチャ\スクリーンショット)も変えられるが、手順書ごとにフォルダが違うなら snap のほうが楽。
+
+■ エクスプローラーのアドレスバーで入力を補完する
+------------------------------------------------------------
+
+アドレスバーやファイルを開く・保存する画面のパス入力では、途中まで打つと候補の一覧が出る(初期設定でオン)。
+候補の一番上を入力欄にも自動で埋めるようにする(未検証):
+
+┌────────────────────────────────────────
+$k = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\AutoComplete'
+if (-not (Test-Path $k)) { New-Item $k -Force | Out-Null }
+Set-ItemProperty $k -Name 'Append Completion' -Value 'yes'   # 入力欄に候補を自動で埋める
+Set-ItemProperty $k -Name 'AutoSuggest' -Value 'yes'         # 候補の一覧を出す
+# エクスプローラーを開き直すと反映される(未検証)
+└────────────────────────────────────────
+
+・元に戻すときは 'Append Completion' を 'no' にする。
+・保存する画面では、「ファイル名」の欄にフォルダのパスごと書いて Enter を押すと、その場所に保存できる(例: $HOME の代わりに %USERPROFILE%\Desktop\memo.png)。
 
 ■ GitHubのREADMEを取得して表示する
 ------------------------------------------------------------
