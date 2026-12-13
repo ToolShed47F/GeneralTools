@@ -183,7 +183,7 @@ irm https://github.com/ToolShed47F/GeneralTools/raw/main/PowerShell/CommandList/
 └────────────────────────────────────────
 
 ・コードは ┌── と └── の間に、字下げせずに書いてあるので、そのままコピーして貼り付けられる。
-・README.md を更新したら CommandList.txt も作り直す。
+・README.md を更新したら、同じフォルダの ConvertTo-CommandListText.ps1 を実行して CommandList.txt を作り直す(5.1 / 7 どちらでも動く)。
 
 5.1 で整えて読みたいときは、一時フォルダ($env:TEMP)に .md で書き出してメモ帳で開く。メモ帳が Markdown として表示する。
 
