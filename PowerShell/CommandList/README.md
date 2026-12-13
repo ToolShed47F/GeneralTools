@@ -188,12 +188,11 @@ Chrome で開くときは msedge を chrome に変える。ファイルも開け
 Start-Process chrome "https://www.example.com"
 Start-Process chrome "--new-window https://www.example.com"            # 新しいウィンドウ
 Start-Process chrome "--incognito https://www.example.com"             # シークレットウィンドウ
-Start-Process chrome "`"$HOME\Desktop\手順書.html`""                    # ファイルを開く
-Start-Process chrome .\手順書.html                                      # 今いるフォルダのファイル(空白を含まない名前なら)
+Start-Process chrome ([uri](Resolve-Path .\手順書.html).Path).AbsoluteUri   # ファイルを開く(file:/// の URL にして渡す)
 ```
 
 - `Start-Process chrome` は Chrome がインストールされていれば動く(PATH に入っていなくても、Windows に登録された場所から探す)。`chrome` とだけ打っても動かない。
-- パスに空白が入るときは、`` `" `` で囲んで Chrome に渡す(上の3つ目の例)。
+- ファイルは `[uri]` で `file:///...` の URL にしてから渡すと、日本語や空白を含むパスでも、今いるフォルダがどこでも確実に開ける(確認済み)。パスをそのまま渡すと開かないことがある。
 
 ## スクリーンショットを好きなフォルダに保存する
 
