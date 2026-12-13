@@ -14,6 +14,7 @@
 - [ターミナル内でテキストを編集する(edit)](#ターミナル内でテキストを編集するedit)
 - [URLをEdgeで開く](#urlをedgeで開く)
 - [GitHubのREADMEを取得して表示する](#githubのreadmeを取得して表示する)
+- [検索結果のURLとWebページの中身を取得する](#検索結果のurlとwebページの中身を取得する)
 - [MS-IMEに単語登録する](#ms-imeに単語登録する)
 - [キーの割り当てを変更する](#キーの割り当てを変更する)
 - [マウスの左右ボタンを入れ替える](#マウスの左右ボタンを入れ替える)
@@ -248,6 +249,47 @@ notepad $f
 - `Invoke-RestMethod ...` の部分を別の取得コマンド(`cmdlist ごみ箱` など)に変えれば、何でもメモ帳で開ける。
 - 一時フォルダはちょっとの間だけ使うファイルの置き場所。毎回同じ名前で上書きされるので、ファイルが増えていくことはない。
 
+## 検索結果のURLとWebページの中身を取得する
+
+Google の検索結果はコマンドでは取れない(2026年12月時点)。
+
+- `Invoke-WebRequest` で Google の検索ページを取ると、JavaScript を有効にするよう求めるページが返り、結果は入っていない。
+- 公式の Custom Search JSON API は新規の受け付けを終了していて、2027年1月1日で提供終了。
+
+検索結果をブラウザで開くだけなら:
+
+```powershell
+Start-Process "https://www.google.com/search?q=$([uri]::EscapeDataString('powershell 配列'))"
+```
+
+DuckDuckGo の HTML 版からなら、検索結果のタイトルと URL を取り出せる(PowerShell 7 で動作確認済み)。
+
+```powershell
+$q = 'powershell 配列'
+$html = (Invoke-WebRequest "https://html.duckduckgo.com/html/?q=$([uri]::EscapeDataString($q))" -UseBasicParsing).Content
+[regex]::Matches($html, '<a[^>]*class="result__a"[^>]*href="([^"]+)"[^>]*>(.*?)</a>') | ForEach-Object {
+    $url = $_.Groups[1].Value
+    if ($url -match 'uddg=([^&]+)') { $url = [uri]::UnescapeDataString($Matches[1]) }
+    [pscustomobject]@{ Title = [Net.WebUtility]::HtmlDecode(($_.Groups[2].Value -replace '<[^>]+>', '')); Url = $url }
+}
+```
+
+- 短い間に何回も実行するとロボット確認のページが返り、結果が0件になる(確認済み)。少し時間をおけば戻る。
+- 0件のときは、`$html -match 'anomaly'` が True ならロボット確認のページになっている。
+- ページの作りが変わると動かなくなる。自動で大量に取得するのは利用規約に反するおそれがあるので、手で少し調べる程度にとどめる。
+
+URL がわかったら、そのページの文字だけを取り出す(5.1 で動作確認済み):
+
+```powershell
+$r = Invoke-WebRequest https://learn.microsoft.com/ja-jp/powershell/scripting/overview -UseBasicParsing
+$html = [Text.Encoding]::UTF8.GetString($r.RawContentStream.ToArray())   # 5.1 で日本語が化けないよう UTF-8 として読む
+$text = $html -replace '(?s)<(script|style)[^>]*>.*?</\1>', '' -replace '<[^>]+>', '' -replace '(\s*\n){2,}', "`n"
+[Net.WebUtility]::HtmlDecode($text)
+$r.Links.href        # ページ内のリンク先の一覧
+```
+
+- 文字コードが UTF-8 でないページ(古い Shift_JIS のページなど)は、`UTF8` を `GetEncoding('shift_jis')` に変える。
+- JavaScript で中身を表示するページは、この方法では中身が取れない。
 ## MS-IMEに単語登録する
 
 標準のコマンドはないので、自作スクリプト [ImeWord.ps1](../../IME/ImeWord/) を使う。
