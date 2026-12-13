@@ -5,6 +5,7 @@
 
 ## 目次
 
+- [大文字と小文字の区別](#大文字と小文字の区別)
 - [ごみ箱](#ごみ箱)
 - [別のドライブに移動する](#別のドライブに移動する)
 - [コマンドを続けて実行する(cd してから ls)](#コマンドを続けて実行するcd-してから-ls)
@@ -24,6 +25,25 @@
 
 ---
 
+## 大文字と小文字の区別
+
+PowerShell は基本的に大文字と小文字を区別しないので、全部小文字で打ってよい(5.1 で動作確認済み)。
+
+```powershell
+get-childitem -path c:\windows      # Get-ChildItem -Path C:\Windows と同じ
+$abc                                 # $Abc と同じ変数
+'ABC' -eq 'abc'                      # True(比較も区別しない)
+```
+
+区別したいときや、区別されてしまうところ:
+
+```powershell
+'ABC' -ceq 'abc'                     # False(c を付けた -ceq / -cmatch / -creplace は区別する)
+'ABC'.Replace('a', 'x')              # ABC のまま(.Replace() などのメソッドは区別する)
+'ABC' -replace 'a', 'x'              # xBC(-replace は区別しない)
+```
+
+- Windows のファイル名やパスも区別しない。Linux / macOS の PowerShell 7 ではパスは区別される。
 ## ごみ箱
 
 エクスプローラーの「ごみ箱」は仮想フォルダなので、そのままでは `cd` できない。
