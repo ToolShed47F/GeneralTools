@@ -11,6 +11,7 @@
 - [コマンドを続けて実行する(cd してから ls)](#コマンドを続けて実行するcd-してから-ls)
 - [ファイルの削除(rm)](#ファイルの削除rm)
 - [ファイル・フォルダの作成](#ファイルフォルダの作成)
+- [ファイル・フォルダの名前を変える(Rename-Item)](#ファイルフォルダの名前を変えるrename-item)
 - [ターミナル内でテキストを編集する(edit)](#ターミナル内でテキストを編集するedit)
 - [URLをEdgeで開く](#urlをedgeで開く)
 - [スクリーンショットを好きなフォルダに保存する](#スクリーンショットを好きなフォルダに保存する)
@@ -153,6 +154,23 @@ if (-not (Test-Path memo.txt)) { New-Item memo.txt }
 
 - `New-Item` は同名のファイルがあるとエラーで止まる。ただし `-Force` を付けると**既存ファイルが空になる**。
 - 5.1 で日本語を書くときは `-Encoding UTF8` を付ける(7 は最初から UTF-8)。
+
+## ファイル・フォルダの名前を変える(Rename-Item)
+
+```powershell
+Rename-Item -Path old.txt -NewName new.txt   # 基本の形
+ren old.txt new.txt                          # 省略形(別名: ren / rni)
+Rename-Item C:\work\旧フォルダ 新フォルダ       # フォルダも同じ
+```
+
+まとめて名前を変える:
+
+```powershell
+Get-ChildItem *.txt | Rename-Item -NewName { $_.Name -replace '\.txt$','.md' }   # 拡張子を変える
+Get-ChildItem *.jpg | Rename-Item -NewName { "2026_" + $_.Name }                 # 先頭に文字を付ける
+```
+
+- `-NewName` にはパスではなく新しい名前だけを書く。別の場所に移すなら `Move-Item` を使う。
 
 ## ターミナル内でテキストを編集する(edit)
 
@@ -431,7 +449,9 @@ page https://example.com # URL を直接渡してもよい
 ```
 
 - 5.1 では日本語のタイトルがあると表の列が少しずれるが、内容は正しい。
-- 検索結果は `$SearchResults` に残っているので、`$SearchResults[2].Url` のように URL だけ取り出すこともできる(0 から数えるので 3番は `[2]`)。## MS-IMEに単語登録する
+- 検索結果は `$SearchResults` に残っているので、`$SearchResults[2].Url` のように URL だけ取り出すこともできる(0 から数えるので 3番は `[2]`)。
+
+## MS-IMEに単語登録する
 
 標準のコマンドはないので、自作スクリプト [ImeWord.ps1](../../IME/ImeWord/) を使う。
 
