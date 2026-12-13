@@ -15,6 +15,7 @@
 - [URLをEdgeで開く](#urlをedgeで開く)
 - [スクリーンショットを好きなフォルダに保存する](#スクリーンショットを好きなフォルダに保存する)
 - [エクスプローラーのアドレスバーで入力を補完する](#エクスプローラーのアドレスバーで入力を補完する)
+- [Markdown を画像付きで表示する](#markdown-を画像付きで表示する)
 - [GitHubのREADMEを取得して表示する](#githubのreadmeを取得して表示する)
 - [検索結果のURLとWebページの中身を取得する](#検索結果のurlとwebページの中身を取得する)
 - [MS-IMEに単語登録する](#ms-imeに単語登録する)
@@ -231,6 +232,42 @@ Set-ItemProperty $k -Name 'AutoSuggest' -Value 'yes'         # 候補の一覧�
 - 元に戻すときは `'Append Completion'` を `'no'` にする。
 - 保存する画面では、「ファイル名」の欄にフォルダのパスごと書いて Enter を押すと、その場所に保存できる(例: `$HOME` の代わりに `%USERPROFILE%\Desktop\memo.png`)。
 
+## Markdown を画像付きで表示する
+
+Windows 11 に最初から入っているソフトでは、Markdown を画像付きで表示できない(メモ帳は見出しや太字は表示するが、画像は出ない。2026年12月、メモ帳 11.2609 で確認)。
+
+PowerShell 7 の `ConvertFrom-Markdown` で HTML にして Edge で開けば、画像付きで見られる。[Add-MyCommand](#自作コマンドをその場で登録するadd-mycommand) で登録しておく(PowerShell 7 のみ。表示されることを確認済み):
+
+```powershell
+Add-MyCommand mdview {
+    param([Parameter(Mandatory)][string]$Path)
+    $md   = Resolve-Path $Path
+    $base = ([uri]((Split-Path $md) + '\')).AbsoluteUri
+    $body = (ConvertFrom-Markdown -Path $md).Html
+    $html = @"
+<!doctype html><html><head><meta charset="utf-8"><base href="$base"><title>$(Split-Path $md -Leaf)</title>
+<style>body{font-family:'Yu Gothic UI',sans-serif;max-width:860px;margin:2em auto;padding:0 1em;line-height:1.7}
+img{max-width:100%;border:1px solid #ccc}code,pre{background:#f4f4f4}pre{padding:.8em;overflow:auto}
+blockquote{border-left:4px solid #e0a000;margin:0;padding:.2em 1em;background:#fff8e0}</style></head><body>
+$body
+</body></html>
+"@
+    $out = Join-Path $env:TEMP 'mdview.html'
+    Set-Content $out $html -Encoding utf8
+    Start-Process msedge $out
+}
+```
+
+使い方:
+
+```powershell
+mdview .\手順書.md
+```
+
+- HTML は一時フォルダ(`$env:TEMP\mdview.html`)に作るので、手順書のフォルダは汚れない。毎回上書きされる。
+- `<base href>` で手順書のフォルダを指しているので、`images/01.png` のような書き方の画像もそのまま表示される。
+- 手順書を直したら、もう一度 `mdview` を実行して Edge を再読み込みする。
+- 5.1 には `ConvertFrom-Markdown` がないので使えない。
 ## GitHubのREADMEを取得して表示する
 
 ```powershell
