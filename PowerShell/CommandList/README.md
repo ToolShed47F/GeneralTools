@@ -125,6 +125,15 @@ Invoke-RestMethod https://raw.githubusercontent.com/ToolShed47F/GeneralTools/mai
 Invoke-RestMethod https://api.github.com/repos/ToolShed47F/GeneralTools/readme -Headers @{ Accept = 'application/vnd.github.raw' }
 ```
 
+このコマンド一覧そのものを取得する(新しいPCなど、`cmdlist` を登録する前に使う):
+
+```powershell
+irm https://github.com/ToolShed47F/GeneralTools/raw/main/PowerShell/CommandList/README.md
+```
+
+- `irm` は `Invoke-RestMethod` の別名。
+- `github.com/<所有者>/<リポジトリ>/raw/<ブランチ>/<パス>` は raw の URL に転送されるので、ブラウザで見ている URL の `blob` を `raw` に変えるだけでよい。
+
 - 非公開リポジトリは上の方法では取れない。GitHub CLI にログイン済みなら `gh repo view <所有者>/<リポジトリ>` で表示できる。
 - PowerShell 7 なら `| Show-Markdown` を付けると見出しなどに色が付く。
 
@@ -335,3 +344,4 @@ copilot                          # 起動(初回は GitHub ログイン)
 ```
 
 古い `gh copilot suggest` / `gh copilot explain` は GitHub CLI の拡張機能で、コマンドの提案や説明だけをするもの。
+
