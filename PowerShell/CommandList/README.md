@@ -165,6 +165,15 @@ Set-MarkdownOption -Code '[38;2;177;185;249m' -Header1Color '[1;3;4m' -Header2Co
 
 - 長くて流れてしまうときは、最後に `| more` を付けると1画面ずつ表示できる(スペースで次へ、`q` で終了)。色付きの表示と組み合わせた場合の見え方は未検証。
 
+PowerShell 5.1 では、記号を取って読みやすくしたテキスト版 [CommandList.txt](CommandList.txt) を使う(内容は README.md と同じ)。
+
+```powershell
+irm https://github.com/ToolShed47F/GeneralTools/raw/main/PowerShell/CommandList/CommandList.txt
+```
+
+- コードは `┌──` と `└──` の間に、字下げせずに書いてあるので、そのままコピーして貼り付けられる。
+- README.md を更新したら CommandList.txt も作り直す。
+
 5.1 で整えて読みたいときは、一時フォルダ(`$env:TEMP`)に `.md` で書き出してメモ帳で開く。メモ帳が Markdown として表示する。
 
 ```powershell
