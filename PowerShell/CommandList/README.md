@@ -13,6 +13,7 @@
 - [GitHubのREADMEを取得して表示する](#githubのreadmeを取得して表示する)
 - [MS-IMEに単語登録する](#ms-imeに単語登録する)
 - [キーの割り当てを変更する](#キーの割り当てを変更する)
+- [マウスの左右ボタンを入れ替える](#マウスの左右ボタンを入れ替える)
 - [実行ポリシーと言語モードの確認](#実行ポリシーと言語モードの確認)
 - [プロファイル](#プロファイル)
 - [自作コマンドをその場で登録する(Add-MyCommand)](#自作コマンドをその場で登録するadd-mycommand)
@@ -178,6 +179,30 @@ Remove-ItemProperty -Path 'HKLM:\SYSTEM\CurrentControlSet\Control\Keyboard Layou
 
 ```powershell
 winget install --id Microsoft.PowerToys --source winget
+```
+
+## マウスの左右ボタンを入れ替える
+
+実行するたびに左右が入れ替わる(右手用 ⇔ 左手用)。管理者権限は不要。
+
+```powershell
+Add-Type -Name M -Namespace W -MemberDefinition '[DllImport("user32.dll")] public static extern bool SwapMouseButton(bool s); [DllImport("user32.dll")] public static extern int GetSystemMetrics(int i);'
+[W.M]::SwapMouseButton([W.M]::GetSystemMetrics(23) -eq 0) | Out-Null
+```
+
+- `GetSystemMetrics(23)` で今の状態(0 = 右手用、それ以外 = 左手用)を調べ、逆にしている。
+- `Add-Type` は Windows の機能(user32.dll)を PowerShell から呼べるように登録するコマンド。
+- 再起動(サインインし直し)すると、設定画面で選んでいる状態に戻る。
+- 言語モードが `ConstrainedLanguage` だと `Add-Type` が使えないので動かない([実行ポリシーと言語モードの確認](#実行ポリシーと言語モードの確認))。
+- 設定画面で変えるなら: 設定 → Bluetooth とデバイス → マウス → マウスの主ボタン。
+
+[Add-MyCommand](#自作コマンドをその場で登録するadd-mycommand) でコマンドにしておくと、`swapmouse` だけで切り替えられる。
+
+```powershell
+Add-MyCommand swapmouse {
+    Add-Type -Name M -Namespace W -MemberDefinition '[DllImport("user32.dll")] public static extern bool SwapMouseButton(bool s); [DllImport("user32.dll")] public static extern int GetSystemMetrics(int i);'
+    [W.M]::SwapMouseButton([W.M]::GetSystemMetrics(23) -eq 0) | Out-Null
+}
 ```
 
 ## 実行ポリシーと言語モードの確認
