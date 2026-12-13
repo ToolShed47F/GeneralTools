@@ -7,6 +7,7 @@
 
 - [ごみ箱](#ごみ箱)
 - [別のドライブに移動する](#別のドライブに移動する)
+- [コマンドを続けて実行する(cd してから ls)](#コマンドを続けて実行するcd-してから-ls)
 - [ファイルの削除(rm)](#ファイルの削除rm)
 - [ファイル・フォルダの作成](#ファイルフォルダの作成)
 - [ターミナル内でテキストを編集する(edit)](#ターミナル内でテキストを編集するedit)
@@ -62,6 +63,31 @@ Get-PSDrive -PSProvider FileSystem   # 使えるドライブの一覧
 
 ```powershell
 New-PSDrive -Name Z -PSProvider FileSystem -Root \\サーバー名\共有名 -Persist   # ネットワークドライブを割り当てる(未検証)
+```
+
+## コマンドを続けて実行する(cd してから ls)
+
+1行に複数のコマンドを書くときは `;` で区切る。
+
+```powershell
+cd Z:\; ls          # 移動してからファイル一覧(5.1 / 7)
+cd Z:\ && ls        # 移動に成功したときだけ ls する(PowerShell 7 のみ)
+ls Z:\              # 移動せずに一覧だけ見るなら、ls に場所を渡す
+```
+
+- `;` は前のコマンドが失敗しても次を実行する。`cd` に失敗すると、今いる場所の一覧が出てしまうので注意。
+- 5.1 には `&&` がない(書くとエラーになる)。
+
+毎回使うなら [Add-MyCommand](#自作コマンドをその場で登録するadd-mycommand) で1つのコマンドにしておく(5.1 で動作確認済み)。
+
+```powershell
+Add-MyCommand cdl {
+    param([string]$Path = $HOME)
+    Set-Location $Path -ErrorAction Stop   # 移動に失敗したらここで止まり、ls しない
+    Get-ChildItem
+}
+cdl Z:\
+cdl          # 場所を省略するとホームフォルダ
 ```
 
 ## ファイルの削除(rm)
