@@ -135,7 +135,15 @@ irm https://github.com/ToolShed47F/GeneralTools/raw/main/PowerShell/CommandList/
 - `github.com/<所有者>/<リポジトリ>/raw/<ブランチ>/<パス>` は raw の URL に転送されるので、ブラウザで見ている URL の `blob` を `raw` に変えるだけでよい。
 
 - 非公開リポジトリは上の方法では取れない。GitHub CLI にログイン済みなら `gh repo view <所有者>/<リポジトリ>` で表示できる。
-- PowerShell 7 なら `| Show-Markdown` を付けると見出しなどに色が付く。
+- PowerShell 7 なら `| Show-Markdown` を付けると見出しなどに色が付く(5.1 にはない)。
+
+```powershell
+irm https://github.com/ToolShed47F/GeneralTools/raw/main/PowerShell/CommandList/README.md | Show-Markdown
+Show-Markdown memo.md                    # 手元の .md ファイルを表示
+Show-Markdown memo.md -UseBrowser        # HTML にしてブラウザで開く(未検証)
+```
+
+- 長くて流れてしまうときは、最後に `| more` を付けると1画面ずつ表示できる(スペースで次へ、`q` で終了)。
 
 5.1 で整えて読みたいときは、一時フォルダ(`$env:TEMP`)に `.md` で書き出してメモ帳で開く。メモ帳が Markdown として表示する。
 
