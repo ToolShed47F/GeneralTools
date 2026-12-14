@@ -7,7 +7,7 @@
 ## 設定
 
 ```powershell
-$key = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Start'
+$key = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Start'
 New-Item -Path $key -Force | Out-Null
 Set-ItemProperty -Path $key -Name AllAppsViewMode -Value 2 -Type DWord
 
@@ -31,7 +31,7 @@ Get-Process StartMenuExperienceHost -ErrorAction SilentlyContinue | Where-Object
 ## 確認
 
 ```powershell
-Get-ItemProperty -Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Start' -Name AllAppsViewMode
+Get-ItemProperty -Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Start' -Name AllAppsViewMode
 
 ```
 
