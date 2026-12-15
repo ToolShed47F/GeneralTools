@@ -7,3 +7,5 @@ serial.txt
 eset.txt
 # ESET のインストールログ(失敗時に残る。ライセンスキーが書かれることがある)
 PC_Kitting_old/log/
+# Office の設定(プロダクトキーを書くことがある。office.sample.txt のみ追跡)
+office.txt

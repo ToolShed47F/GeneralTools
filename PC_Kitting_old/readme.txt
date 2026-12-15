@@ -238,12 +238,15 @@ Office展開ツールで、64ビット・日本語のOfficeを画面を出さず
 
 ■ 準備(最初の1回)
 
-1. Microsoftのサイトで「Office 展開ツール」をダウンロードして実行する
-2. 展開された setup.exe を、このスクリプトと同じフォルダに置く
+1. Microsoftのサイトで「Office 展開ツール」をダウンロードして実行する(Microsoft 365 ポータルの OfficeSetup.exe ではない)
+2. office.sample.txt を office.txt という名前でコピーして、次を書く。office.txt は .gitignore 済み
+   ・SetupPath: 展開された setup.exe の場所(空なら、このスクリプトと同じフォルダの setup.exe)
+   ・License: ライセンスの種類 1 / 2 / 3(下の一覧。空なら実行時に聞く)
+   ・ProductKey: License=3 のときの MAK キー(空なら KMS で認証)
 
 ■ 実行
 
-1. ライセンスの種類を番号で選ぶ(Wordの「ファイル」→「アカウント」に製品名が出ている)
+1. ライセンスの種類は office.txt の License を使う。空なら番号で選ぶ(Wordの「ファイル」→「アカウント」に製品名が出ている)
 
   ・1
       ライセンス: Microsoft 365 Apps for business / Business Standard / Premium
@@ -255,7 +258,7 @@ Office展開ツールで、64ビット・日本語のOfficeを画面を出さず
       ライセンス: Office LTSC 2024(ボリュームライセンス)
       製品ID: ProPlus2024Volume
 
-2. 3 を選んだときだけ、プロダクトキーを聞かれる(KMSで認証するならEnterだけ)
+2. 3 のときだけプロダクトキーを使う。License を office.txt に書いたときは ProductKey から、実行時に選んだときはその場で聞かれる(KMSで認証するなら空 / Enterだけ)
 3. 内容を表示 → インストール
 
 ・設定ファイル Office-configuration.xml を同じフォルダに作ってから setup.exe /configure を実行する(プロダクトキーを入れたときは、終わったら消す)
@@ -2299,14 +2302,18 @@ Exit-Script 0
 
 .NOTES
     管理者として開いたPowerShellで実行すること。インターネット接続が必要。
-    Office展開ツールの setup.exe を、このスクリプトと同じフォルダに置いておくこと。
+    このスクリプトと同じフォルダの office.txt(office.sample.txt をコピーして作る)から読む:
+      SetupPath  … Office展開ツールの setup.exe の場所(空なら同じフォルダの setup.exe)
+      License    … ライセンスの種類 1/2/3(空なら実行時に聞く)
+      ProductKey … License=3 のときのプロダクトキー(空なら KMS で認証)
 #>
 
-$SETUP_EXE  = Join-Path $PSScriptRoot 'setup.exe'
-$CONFIG_XML = Join-Path $PSScriptRoot 'Office-configuration.xml'
+$SETUP_EXE   = Join-Path $PSScriptRoot 'setup.exe'      # office.txt で指定が無いときに使う場所
+$SETTING_TXT = Join-Path $PSScriptRoot 'office.txt'
+$CONFIG_XML  = Join-Path $PSScriptRoot 'Office-configuration.xml'
 
 function Exit-Script([int]$Code) {
-    exit $Code
+    exit $Code   # 自動化のため、Enter 待ちはしない
 }
 
 $principal = [Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()
@@ -2317,21 +2324,50 @@ if (-not $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administra
 
 Write-Host '=== Office のインストール(64bit・日本語) ===' -ForegroundColor Cyan
 
-if (-not (Test-Path $SETUP_EXE)) {
-    Write-Host "setup.exe が見つかりません: $SETUP_EXE" -ForegroundColor Red
-    Write-Host 'Microsoftのサイトで「Office 展開ツール」をダウンロードして実行し、' -ForegroundColor Red
-    Write-Host '出てきた setup.exe をこのスクリプトと同じフォルダに置いてください。' -ForegroundColor Red
-    Exit-Script 1
+# office.txt を読む(「名前=値」の形。# で始まる行と空行は無視)
+$setting = @{}
+if (Test-Path $SETTING_TXT) {
+    foreach ($line in Get-Content -Path $SETTING_TXT -Encoding UTF8) {
+        $t = $line.Trim()
+        if (-not $t -or $t.StartsWith('#')) { continue }
+        $i = $t.IndexOf('=')
+        if ($i -lt 1) { continue }
+        $setting[$t.Substring(0, $i).Trim()] = $t.Substring($i + 1).Trim().Trim('"')
+    }
 }
 
-# 1. ライセンスの種類
-Write-Host "`nライセンスの種類を選んでください(Wordの「ファイル」→「アカウント」に製品名が出ています)"
-Write-Host '  1: Microsoft 365 Apps for business / Business Standard / Premium'
-Write-Host '  2: Microsoft 365 E3 / E5 など(エンタープライズ)'
-Write-Host '  3: Office LTSC 2024(買い切りのボリュームライセンス)'
-while ($true) {
-    $choice = (Read-Host '番号').Trim()
-    if ($choice -in '1', '2', '3') { break }
+# setup.exe の場所(相対パスならこのスクリプトのフォルダから見た場所)
+if ($setting['SetupPath']) {
+    $v = $setting['SetupPath']
+    if (-not [IO.Path]::IsPathRooted($v)) { $v = Join-Path $PSScriptRoot $v }
+    $SETUP_EXE = $v
+}
+
+if (-not (Test-Path $SETUP_EXE -PathType Leaf)) {
+    Write-Host "setup.exe が見つかりません: $SETUP_EXE" -ForegroundColor Red
+    Write-Host 'Microsoftのサイトで「Office 展開ツール」をダウンロードして実行し、' -ForegroundColor Red
+    Write-Host '出てきた setup.exe の場所を office.txt の SetupPath に書いてください' -ForegroundColor Red
+    Write-Host '(office.sample.txt を office.txt という名前でコピーして使う)。' -ForegroundColor Red
+    Exit-Script 1
+}
+$SETUP_EXE = (Resolve-Path $SETUP_EXE).Path
+Write-Host "setup.exe: $SETUP_EXE"
+
+# 1. ライセンスの種類(office.txt の License。空なら聞く)
+$choice = "$($setting['License'])".Trim()
+if ($choice -and $choice -notin '1', '2', '3') {
+    Write-Host "[NG] office.txt の License は 1 / 2 / 3 のどれかにしてください: $choice" -ForegroundColor Red
+    Exit-Script 1
+}
+if (-not $choice) {
+    Write-Host "`nライセンスの種類を選んでください(Wordの「ファイル」→「アカウント」に製品名が出ています)"
+    Write-Host '  1: Microsoft 365 Apps for business / Business Standard / Premium'
+    Write-Host '  2: Microsoft 365 E3 / E5 など(エンタープライズ)'
+    Write-Host '  3: Office LTSC 2024(買い切りのボリュームライセンス)'
+    while ($true) {
+        $choice = (Read-Host '番号').Trim()
+        if ($choice -in '1', '2', '3') { break }
+    }
 }
 
 $pidKey = ''
@@ -2339,7 +2375,11 @@ switch ($choice) {
     '1' { $productId = 'O365BusinessRetail'; $channel = 'Current';         $label = 'Microsoft 365 Business' }
     '2' { $productId = 'O365ProPlusRetail';  $channel = 'Current';         $label = 'Microsoft 365 エンタープライズ' }
     '3' { $productId = 'ProPlus2024Volume';  $channel = 'PerpetualVL2024'; $label = 'Office LTSC 2024'
-          $pidKey = (Read-Host 'プロダクトキー(MAKキー。KMSで認証する場合はEnterだけ)').Trim() }
+          if ($setting.ContainsKey('License') -and $setting['License']) {
+              $pidKey = "$($setting['ProductKey'])".Trim()   # office.txt で指定したときは、キーも office.txt から(空なら KMS)
+          } else {
+              $pidKey = (Read-Host 'プロダクトキー(MAKキー。KMSで認証する場合はEnterだけ)').Trim()
+          } }
 }
 
 $pidAttr = if ($pidKey) { " PIDKEY=`"$pidKey`"" } else { '' }
@@ -2422,8 +2462,7 @@ $LOG_PATH    = Join-Path $PSScriptRoot 'log\eset_install.log'   # このスク�
 $CONFIG_PATH = Join-Path $PSScriptRoot 'eset.txt'
 
 function Exit-Script([int]$Code) {
-    Read-Host "`nEnterキーで終了します" | Out-Null
-    exit $Code
+    exit $Code   # 自動化のため、Enter 待ちはしない
 }
 
 function Read-YesNo([string]$Message) {

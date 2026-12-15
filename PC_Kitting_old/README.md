@@ -171,12 +171,15 @@ Office展開ツールで、64ビット・日本語のOfficeを画面を出さず
 
 ### 準備(最初の1回)
 
-1. Microsoftのサイトで「Office 展開ツール」をダウンロードして実行する
-2. 展開された `setup.exe` を、このスクリプトと同じフォルダに置く
+1. Microsoftのサイトで「Office 展開ツール」をダウンロードして実行する(Microsoft 365 ポータルの OfficeSetup.exe ではない)
+2. [office.sample.txt](office.sample.txt) を `office.txt` という名前でコピーして、次を書く。`office.txt` は .gitignore 済み
+   - `SetupPath`: 展開された `setup.exe` の場所(空なら、このスクリプトと同じフォルダの `setup.exe`)
+   - `License`: ライセンスの種類 1 / 2 / 3(下の表。空なら実行時に聞く)
+   - `ProductKey`: `License=3` のときの MAK キー(空なら KMS で認証)
 
 ### 実行
 
-1. ライセンスの種類を番号で選ぶ(Wordの「ファイル」→「アカウント」に製品名が出ている)
+1. ライセンスの種類は `office.txt` の `License` を使う。空なら番号で選ぶ(Wordの「ファイル」→「アカウント」に製品名が出ている)
 
 | 番号 | ライセンス | 製品ID |
 |---|---|---|
@@ -184,7 +187,7 @@ Office展開ツールで、64ビット・日本語のOfficeを画面を出さず
 | 2 | Microsoft 365 E3 / E5 など | O365ProPlusRetail |
 | 3 | Office LTSC 2024(ボリュームライセンス) | ProPlus2024Volume |
 
-2. 3 を選んだときだけ、プロダクトキーを聞かれる(KMSで認証するならEnterだけ)
+2. 3 のときだけプロダクトキーを使う。`License` を `office.txt` に書いたときは `ProductKey` から、実行時に選んだときはその場で聞かれる(KMSで認証するなら空 / Enterだけ)
 3. 内容を表示 → インストール
 
 - 設定ファイル `Office-configuration.xml` を同じフォルダに作ってから `setup.exe /configure` を実行する(プロダクトキーを入れたときは、終わったら消す)
