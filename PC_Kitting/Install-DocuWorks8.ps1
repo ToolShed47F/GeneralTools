@@ -52,14 +52,10 @@ while ($true) {
     if (-not $serial -or $serial -match '^[A-Za-z0-9-]+$') { break }
     Write-Host '  英数字とハイフンだけで入力してください。' -ForegroundColor Yellow
 }
-$owner = (Read-Host '使用者名(Enterで省略)').Trim()
-$org   = (Read-Host '会社名(Enterで省略)').Trim()
 
 # 3. dw.ini の中身(Unicodeで保存する決まり)
 $userInfo = "[UserInfo]`r`n"
 if ($serial) { $userInfo += "SerialNumber=$serial`r`n" }
-if ($owner)  { $userInfo += "Owner=$owner`r`n" }
-if ($org)    { $userInfo += "Organization=$org`r`n" }
 
 $ini = @"
 [Install]
@@ -74,7 +70,6 @@ $userInfo
 Write-Host "`n--- この内容でインストールします ---" -ForegroundColor Cyan
 Write-Host "  媒体: $SourcePath"
 Write-Host "  シリアル番号: $(if ($serial) { $serial } else { 'なし(トライアル版)' })"
-Write-Host "  使用者名: $owner  会社名: $org"
 Write-Host '  日本語 / 画面なし'
 
 # 4. 媒体を一時フォルダにコピーして dw.ini を書く
