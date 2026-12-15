@@ -46,11 +46,30 @@ while ($true) {
     $SourcePath = ''
 }
 
-# 2. シリアル番号など
-while ($true) {
-    $serial = (Read-Host 'シリアル番号(DocuWorks 8 正規版は DW23-A2 で始まる。Enterだけならトライアル版)').Trim()
-    if (-not $serial -or $serial -match '^[A-Za-z0-9-]+$') { break }
-    Write-Host '  英数字とハイフンだけで入力してください。' -ForegroundColor Yellow
+# 2. シリアル番号
+#    スクリプトと同じフォルダの serial.txt(1行目の非コメント行)を優先して読む。
+#    無ければ、または不正ならプロンプトに切り替える。
+#    ※ serial.txt には本物のシリアルを書くので、リポジトリにはコミットしないこと(.gitignore 済み)。
+$serial = ''
+$serialFile = Join-Path $PSScriptRoot 'serial.txt'
+if (Test-Path $serialFile) {
+    $serial = (Get-Content -Path $serialFile -ErrorAction SilentlyContinue |
+               Where-Object { $_.Trim() -and $_.Trim() -notmatch '^#' } |
+               Select-Object -First 1)
+    $serial = "$serial".Trim()
+    if ($serial -and $serial -notmatch '^[A-Za-z0-9-]+$') {
+        Write-Host '  serial.txt のシリアルが不正です(英数字とハイフンのみ)。入力に切り替えます。' -ForegroundColor Yellow
+        $serial = ''
+    } elseif ($serial) {
+        Write-Host '  シリアル番号を serial.txt から読み込みました。' -ForegroundColor Green
+    }
+}
+if (-not $serial) {
+    while ($true) {
+        $serial = (Read-Host 'シリアル番号(DocuWorks 8 正規版は DW23-A2 で始まる。Enterだけならトライアル版)').Trim()
+        if (-not $serial -or $serial -match '^[A-Za-z0-9-]+$') { break }
+        Write-Host '  英数字とハイフンだけで入力してください。' -ForegroundColor Yellow
+    }
 }
 
 # 3. dw.ini の中身(Unicodeで保存する決まり)
