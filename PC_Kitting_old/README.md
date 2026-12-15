@@ -459,7 +459,7 @@ msiexec /i ees_nt64.msi /qn PRODUCT_LANG=1041 PRODUCT_LANG_CODE=ja-jp REBOOT_WHE
 ```
 
 - 認証にはインターネット接続が必要
-- インストールのログ(`C:\ProgramData\Kitting\eset_install.log`)は、うまくいったら消す(ライセンスキーが書かれることがあるため)。失敗したときだけ残る
+- インストールのログ(このスクリプトと同じ階層の `log\eset_install.log`。`log` フォルダが無ければ作る)は、うまくいったら消す(ライセンスキーが書かれることがあるため)。失敗したときだけ残る
 
 参考: [ESET Endpoint Security ヘルプ「コマンドラインインストール」](https://help.eset.com/ees/13/en-US/installation_command_line.html)
 

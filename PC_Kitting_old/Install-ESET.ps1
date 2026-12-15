@@ -16,7 +16,7 @@
     ほかのウイルス対策ソフト(Windows セキュリティ以外)が入っていれば、先にアンインストールしておく。
 #>
 
-$LOG_PATH    = 'C:\ProgramData\Kitting\eset_install.log'
+$LOG_PATH    = Join-Path $PSScriptRoot 'log\eset_install.log'   # このスクリプトと同じ階層の log フォルダ(無ければ作る)
 $CONFIG_PATH = Join-Path $PSScriptRoot 'eset.txt'
 
 function Exit-Script([int]$Code) {

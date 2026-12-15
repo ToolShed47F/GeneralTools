@@ -5,3 +5,5 @@ serial.txt
 
 # ESET のライセンスキー(本物はコミットしない。eset.sample.txt のみ追跡)
 eset.txt
+# ESET のインストールログ(失敗時に残る。ライセンスキーが書かれることがある)
+PC_Kitting_old/log/
