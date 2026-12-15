@@ -2,3 +2,6 @@ result_*.csv
 
 # DocuWorks 等のシリアル番号(本物はコミットしない。serial.sample.txt のみ追跡)
 serial.txt
+
+# ESET のライセンスキー(本物はコミットしない。eset.sample.txt のみ追跡)
+eset.txt

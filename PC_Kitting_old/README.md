@@ -441,14 +441,15 @@ Edge の設定「Microsoft Edge の起動時」→「これらのページを開
 
 ### 準備
 
-- ESET のサイトから ESET Endpoint Security の 64bit 版 MSI(`ees_nt64.msi`)をダウンロードして、このスクリプトと同じフォルダに置く(別の場所なら実行時に聞かれる)
+- ESET のサイトから ESET Endpoint Security の 64bit 版インストーラーをダウンロードしておく。MSI(`ees_nt64.msi`)なら画面なしで認証まで、EXE ならインストーラーの画面が開く
+- [eset.sample.txt](eset.sample.txt) を `eset.txt` という名前でコピーして、インストーラーの場所(`InstallerPath`)とライセンスキー(`LicenseKey`)を書く。`eset.txt` は .gitignore 済み
 - ほかのウイルス対策ソフト(Windows セキュリティ以外)が入っていれば、先にアンインストールしておく
 
 ### 実行
 
 1. 既に入っていれば何もせずに終了
-2. ライセンスキー(`XXXX-XXXX-XXXX-XXXX-XXXX`)を入力。Enterだけなら認証はあとで画面から行う
-3. 画面を出さずに日本語でインストール
+2. `eset.txt` からインストーラーの場所とライセンスキーを読み込む(無い・形が違うときは止まる。キーが空なら認証はあとで画面から)
+3. MSI なら画面を出さずに日本語でインストールして認証。EXE ならインストーラーを起動する
 4. 再起動が必要なら「今すぐ再起動しますか? (Y/N)」
 
 手で実行するなら:
