@@ -167,15 +167,17 @@ Get-CimInstance Win32_UserProfile | Where-Object LocalPath -like "*設定ユー�
 
 ## Install-Office.ps1 — Office のインストール
 
-Office展開ツールで、64ビット・日本語のOfficeを画面を出さずに入れます。インターネット接続が必要です。
+Office展開ツールで、64ビット・日本語のOfficeを画面を出さずに入れます。Office 本体を先に1回だけ落としておけば、各PCではネットから落とさずにそこから入れられます。
 
 ### 準備(最初の1回)
 
 1. Microsoftのサイトで「Office 展開ツール」をダウンロードして実行する(Microsoft 365 ポータルの OfficeSetup.exe ではない)
 2. [office.sample.txt](office.sample.txt) を `office.txt` という名前でコピーして、次を書く。`office.txt` は .gitignore 済み
-   - `SetupPath`: 展開された `setup.exe` の場所(空なら、このスクリプトと同じフォルダの `setup.exe`)
+   - `SetupPath`: 展開された `setup.exe` の場所(必須。空なら止まる。同じフォルダの `setup.exe` を勝手に使うことはしない)
    - `License`: ライセンスの種類 1 / 2 / 3(下の表。空なら実行時に聞く)
    - `ProductKey`: `License=3` のときの MAK キー(空なら KMS で認証)
+   - `SourcePath`: 落としておいた Office 本体のフォルダ(USB や `\\サーバー\共有` も可。空ならインストールのたびにネットから落とす)
+3. `SourcePath` を使うなら、最初の1回だけ `.\Install-Office.ps1 -Download` を実行して、Office 本体を `SourcePath` に落とす(インストールはしない。数GBある)。`License` を変えたら落とし直す
 
 ### 実行
 
