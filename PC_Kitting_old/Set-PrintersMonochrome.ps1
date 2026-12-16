@@ -12,6 +12,8 @@
       1. 対象のプリンターと、ドライバー名、今の既定(カラー / 白黒)を表示
       2. 下の $DRIVERS に載っているドライバーなら、色の場所を白黒(1)にして書き込む
       3. 書き込んだあとにもう一度読み直して、白黒になったかを確かめる
+      4. 実行したユーザー(キッティング中の admin など)の、そのプリンターの個人の設定を消す
+         (設定アプリの「印刷設定」は個人の設定が優先されるため。消すと PC 全体の既定=白黒が見える)
     $DRIVERS に載っていないドライバーは触らずに [NG] を出す。
 
     新しい機種を足すときは、そのドライバーで「標準の設定」を白黒にしたときとカラーにしたときの
@@ -24,7 +26,8 @@
 .NOTES
     管理者として開いたPowerShellで実行すること。
     プリンターを追加(Add-Printers.ps1)したあとに実行すること。
-    すでにそのプリンターの「印刷設定」を開いて保存したことがあるユーザーは、個人の設定が優先されるので、
+    実行したユーザーの個人の設定は消すので、そのユーザーも白黒になる。
+    ほかに、すでにそのプリンターの「印刷設定」を保存したことがあるユーザーがいれば、個人の設定が優先されるので、
     そのユーザーだけは自分の「印刷設定」で白黒にする。
 #>
 
@@ -87,6 +90,18 @@ public static class PrinterGlobalDevMode {
     }
 }
 '@
+
+# 実行したユーザーの、そのプリンターの個人の設定を消す(PC全体の既定が見えるようにする)
+function Remove-UserDevMode([string]$Name) {
+    $removed = $false
+    foreach ($k in 'HKCU:\Printers\DevModePerUser', 'HKCU:\Printers\DevModes2') {
+        if ($null -ne (Get-ItemProperty -Path $k -Name $Name -ErrorAction SilentlyContinue)) {
+            Remove-ItemProperty -Path $k -Name $Name -ErrorAction SilentlyContinue
+            $removed = $true
+        }
+    }
+    return $removed
+}
 
 # プリンター自体の既定値(PC全体の既定)を読む
 function Get-GlobalDevMode([string]$Name) {
@@ -160,23 +175,28 @@ foreach ($t in $targets) {
 
     if ($dm[$info.Offset] -eq $MONO) {
         Write-Host "[OK] $($t.Name) はもう白黒です" -ForegroundColor Green
-        continue
+    } else {
+        try {
+            $dm[$info.Offset] = $MONO
+            [PrinterGlobalDevMode]::Set($t.Name, $dm)
+            Start-Sleep -Seconds 1
+            $now = Get-ColorText (Get-GlobalDevMode $t.Name) $info
+            if ($now -eq '白黒') {
+                Write-Host "[OK] $($t.Name) を白黒にしました" -ForegroundColor Green
+            } else {
+                Write-Host "[NG] $($t.Name) は書き込みましたが、確認すると「$now」です" -ForegroundColor Red
+                $ng = $true
+                continue
+            }
+        } catch {
+            Write-Host "[NG] $($t.Name) を設定できませんでした: $($_.Exception.Message)" -ForegroundColor Red
+            $ng = $true
+            continue
+        }
     }
 
-    try {
-        $dm[$info.Offset] = $MONO
-        [PrinterGlobalDevMode]::Set($t.Name, $dm)
-        Start-Sleep -Seconds 1
-        $now = Get-ColorText (Get-GlobalDevMode $t.Name) $info
-        if ($now -eq '白黒') {
-            Write-Host "[OK] $($t.Name) を白黒にしました" -ForegroundColor Green
-        } else {
-            Write-Host "[NG] $($t.Name) は書き込みましたが、確認すると「$now」です" -ForegroundColor Red
-            $ng = $true
-        }
-    } catch {
-        Write-Host "[NG] $($t.Name) を設定できませんでした: $($_.Exception.Message)" -ForegroundColor Red
-        $ng = $true
+    if (Remove-UserDevMode $t.Name) {
+        Write-Host "     $env:USERNAME の個人の設定を消しました(印刷設定も白黒になります)"
     }
 }
 
