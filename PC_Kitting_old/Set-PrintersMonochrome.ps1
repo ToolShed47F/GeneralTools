@@ -15,10 +15,13 @@
       4. 実行したユーザー(キッティング中の admin など)の、そのプリンターの個人の設定を消す
          (設定アプリの「印刷設定」は個人の設定が優先されるため。消すと PC 全体の既定=白黒が見える)
     $DRIVERS に載っていないドライバーは触らずに [NG] を出す。
+    ドライバーのバージョンが表と違うとき、データの長さが違うとき、色の場所の値が 0(カラー)でも 1(白黒)でもないときも、
+    色の場所がずれている可能性があるので触らずに [NG] を出す。
 
     新しい機種を足すときは、そのドライバーで「標準の設定」を白黒にしたときとカラーにしたときの
     HKLM:\SYSTEM\CurrentControlSet\Control\Print\Printers\<プリンター名> の「Default DevMode」を比べて、
-    違うバイトの場所(白黒=1 / カラー=0)と、データの長さを $DRIVERS に書き足す。
+    違うバイトの場所(白黒=1 / カラー=0)と、データの長さ、ドライバーのバージョンを $DRIVERS に書き足す。
+    ドライバーを新しいバージョンにしたときも、同じように調べ直して $DRIVERS を直す。
 
 .EXAMPLE
     .\Set-PrintersMonochrome.ps1
@@ -36,12 +39,13 @@ $PATTERNS = @('*DocuCentre*', '*Apeos*')
 
 # ドライバーごとの「色が入っている場所」。白黒 = 1 / カラー = 0
 #   Driver : ドライバー名に入っていれば、このドライバーとみなす
+#   Version: ドライバーのバージョン。違ったら色の場所がずれているかもしれないので触らない
 #   Length : 設定データ(Default DevMode)の長さ。違ったら別物とみなして触らない
 #   Offset : 色が入っている場所(先頭を 0 番目として数える)
 $DRIVERS = @(
-    @{ Label = 'DocuCentre-VI C3371(FF K043a)'; Driver = '*DocuCentre-VI C3371*'; Length = 1744; Offset = 1204 }
-    @{ Label = 'Apeos C4570';                    Driver = '*C4570*';               Length = 1916; Offset = 1188 }
-    @{ Label = 'ApeosPort C3070(FF K006a)';     Driver = '*ApeosPort C3070*';     Length = 1772; Offset = 1212 }
+    @{ Label = 'DocuCentre-VI C3371(FF K043a)'; Driver = '*DocuCentre-VI C3371*'; Version = '6.10.8.1'; Length = 1744; Offset = 1204 }
+    @{ Label = 'Apeos C4570';                    Driver = '*C4570*';               Version = '7.1.22.8'; Length = 1916; Offset = 1188 }
+    @{ Label = 'ApeosPort C3070(FF K006a)';     Driver = '*ApeosPort C3070*';     Version = '6.13.5.1'; Length = 1772; Offset = 1212 }
 )
 
 $MONO  = 1
@@ -112,6 +116,14 @@ function Get-GlobalDevMode([string]$Name) {
     return , ([byte[]]$v)   # 先頭の , は、配列をばらさずに1つのまま返すため
 }
 
+# ドライバーのバージョンを「6.10.8.1」の形で返す
+function Get-DriverVersionText([string]$DriverName) {
+    $d = Get-PrinterDriver -Name $DriverName -ErrorAction SilentlyContinue | Select-Object -First 1
+    if ($null -eq $d) { return '不明' }
+    $v = [uint64]$d.DriverVersion
+    return '{0}.{1}.{2}.{3}' -f (($v -shr 48) -band 0xffff), (($v -shr 32) -band 0xffff), (($v -shr 16) -band 0xffff), ($v -band 0xffff)
+}
+
 function Find-DriverInfo([string]$DriverName) {
     foreach ($d in $DRIVERS) { if ($DriverName -like $d.Driver) { return $d } }
     return $null
@@ -160,6 +172,14 @@ foreach ($t in $targets) {
         continue
     }
 
+    $ver = Get-DriverVersionText $t.DriverName
+    if ($ver -ne $info.Version) {
+        Write-Host "[NG] $($t.Name): ドライバーのバージョンが $ver で、調べたとき($($info.Version))と違うので触りません" -ForegroundColor Red
+        Write-Host '     色の場所がずれているかもしれないので、調べ直して $DRIVERS を直してください。' -ForegroundColor Red
+        $ng = $true
+        continue
+    }
+
     $dm = Get-GlobalDevMode $t.Name
     if ($null -eq $dm) {
         Write-Host "[NG] $($t.Name): 既定の設定が読めませんでした" -ForegroundColor Red
@@ -174,7 +194,14 @@ foreach ($t in $targets) {
         continue
     }
 
-    if ($dm[$info.Offset] -eq $MONO) {
+    $cur = $dm[$info.Offset]
+    if ($cur -ne $MONO -and $cur -ne $COLOR) {
+        Write-Host "[NG] $($t.Name): 色の場所の値が $cur で、0(カラー)でも 1(白黒)でもないので触りません" -ForegroundColor Red
+        $ng = $true
+        continue
+    }
+
+    if ($cur -eq $MONO) {
         Write-Host "[OK] $($t.Name) はもう白黒です" -ForegroundColor Green
     } else {
         try {
