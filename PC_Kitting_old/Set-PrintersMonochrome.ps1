@@ -44,7 +44,7 @@ $PATTERNS = @('*DocuCentre*', '*Apeos*')
 #   Length : 設定データ(Default DevMode)の長さ。違ったら別物とみなして触らない
 #   Offset : 色が入っている場所(先頭を 0 番目として数える)
 $DRIVERS = @(
-    @{ Enabled = $true;  Label = 'DocuCentre-VI C3371(FF K043a)'; Driver = '*DocuCentre-VI C3371*'; Version = '6.10.8.1'; Length = 1744; Offset = 1204 }
+    @{ Enabled = $false; Label = 'DocuCentre-VI C3371(FF K043a)'; Driver = '*DocuCentre-VI C3371*'; Version = '6.10.8.1'; Length = 1744; Offset = 1204 }
     @{ Enabled = $true;  Label = 'Apeos C4570';                    Driver = '*C4570*';               Version = '7.1.22.8'; Length = 1916; Offset = 1188 }
     @{ Enabled = $true;  Label = 'ApeosPort C3070(FF K006a)';     Driver = '*ApeosPort C3070*';     Version = '6.13.5.1'; Length = 1772; Offset = 1212 }
     @{ Enabled = $true;  Label = 'DocuCentre-VII C3373(FF K013a)'; Driver = '*DocuCentre-VII C3373*'; Version = '6.12.9.1'; Length = 1776; Offset = 1220 }
@@ -54,7 +54,6 @@ $MONO  = 1
 $COLOR = 0
 
 function Exit-Script([int]$Code) {
-    Read-Host "`nEnterキーで終了します" | Out-Null
     exit $Code
 }
 
