@@ -26,7 +26,7 @@ PCキッティング用のPowerShellスクリプト集です。Excelのセット
 | [Install-DocuWorks8.ps1](Install-DocuWorks8.ps1) | DocuWorks 8 をサイレントインストール | **未検証** |
 | [Add-TrustedSites.ps1](Add-TrustedSites.ps1) | [TrustedSites.txt](TrustedSites.txt) に書いたサイトを信頼済みサイトに追加(https: のチェックは外す) | **検証済み** |
 | [Add-Printers.ps1](Add-Printers.ps1) | [Printers.csv](Printers.csv) に書いたネットワークプリンター(富士フイルム / 富士ゼロックス)をまとめて追加 | **未検証** |
-| [Set-PrintersMonochrome.ps1](Set-PrintersMonochrome.ps1) | DocuCentre / Apeos のプリンターを全部、既定を白黒にする(DocuCentre-VI C3371 / Apeos C4570 に対応) | **未検証** |
+| [Set-PrintersMonochrome.ps1](Set-PrintersMonochrome.ps1) | DocuCentre / Apeos のプリンターを全部、既定を白黒にする(DocuCentre-VI C3371 / Apeos C4570 / ApeosPort C3070 に対応) | **未検証** |
 | [Set-DefaultPrinterDocuWorks.ps1](Set-DefaultPrinterDocuWorks.ps1) | 通常使うプリンターを DocuWorks Printer にする | **未検証** |
 | [Install-WindowsUpdates.ps1](Install-WindowsUpdates.ps1) | Windows Update をまとめて入れる | **一部検証**(「最新です」と出るところまで確認。更新が入るところは未確認) |
 | [New-ScanFolder.ps1](New-ScanFolder.ps1) | スキャンの保存先 `C:\Users\ユーザー名\scan` を作り、Everyone フルコントロールで共有 | **未検証** |
@@ -369,6 +369,7 @@ Set-NetConnectionProfile -InterfaceAlias "イーサネット" -NetworkCategory P
 - 対応しているドライバー(スクリプトの `$DRIVERS`)
   - DocuCentre-VI C3371(FF K043a): 1204 バイト目(長さ 1744)
   - Apeos C4570: 1188 バイト目(長さ 1916)
+  - ApeosPort C3070(FF K006a): 1212 バイト目(長さ 1772)
 - 載っていないドライバーは触らずに [NG] を出す。足すときは、「標準の設定」を白黒にしたときとカラーにしたときの `HKLM:\SYSTEM\CurrentControlSet\Control\Print\Printers\<プリンター名>` の `Default DevMode` を比べて、違うバイトの場所と長さを `$DRIVERS` に書く
 - プリンター自体の既定値を変えるので、PC全体に効く。実行したユーザー以外で、すでにそのプリンターの「印刷設定」を保存したことがあるユーザーは個人の設定が優先されるので、そのユーザーは自分で白黒にする
 - プリンターを追加したあとに流す

@@ -41,6 +41,7 @@ $PATTERNS = @('*DocuCentre*', '*Apeos*')
 $DRIVERS = @(
     @{ Label = 'DocuCentre-VI C3371(FF K043a)'; Driver = '*DocuCentre-VI C3371*'; Length = 1744; Offset = 1204 }
     @{ Label = 'Apeos C4570';                    Driver = '*C4570*';               Length = 1916; Offset = 1188 }
+    @{ Label = 'ApeosPort C3070(FF K006a)';     Driver = '*ApeosPort C3070*';     Length = 1772; Offset = 1212 }
 )
 
 $MONO  = 1
