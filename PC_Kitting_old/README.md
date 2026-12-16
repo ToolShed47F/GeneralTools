@@ -26,7 +26,7 @@ PCキッティング用のPowerShellスクリプト集です。Excelのセット
 | [Install-DocuWorks8.ps1](Install-DocuWorks8.ps1) | DocuWorks 8 をサイレントインストール | **未検証** |
 | [Add-TrustedSites.ps1](Add-TrustedSites.ps1) | [TrustedSites.txt](TrustedSites.txt) に書いたサイトを信頼済みサイトに追加(https: のチェックは外す) | **検証済み** |
 | [Add-Printers.ps1](Add-Printers.ps1) | [Printers.csv](Printers.csv) に書いたネットワークプリンター(富士フイルム / 富士ゼロックス)をまとめて追加 | **未検証** |
-| [Set-PrintersMonochrome.ps1](Set-PrintersMonochrome.ps1) | DocuCentre / Apeos のプリンターを全部、既定を白黒にする | **未検証** |
+| [Set-PrintersMonochrome.ps1](Set-PrintersMonochrome.ps1) | DocuCentre / Apeos のプリンターを全部、既定を白黒にする(DocuCentre-VI C3371 / Apeos C4570 に対応) | **未検証** |
 | [Set-DefaultPrinterDocuWorks.ps1](Set-DefaultPrinterDocuWorks.ps1) | 通常使うプリンターを DocuWorks Printer にする | **未検証** |
 | [Install-WindowsUpdates.ps1](Install-WindowsUpdates.ps1) | Windows Update をまとめて入れる | **一部検証**(「最新です」と出るところまで確認。更新が入るところは未確認) |
 | [New-ScanFolder.ps1](New-ScanFolder.ps1) | スキャンの保存先 `C:\Users\ユーザー名\scan` を作り、Everyone フルコントロールで共有 | **未検証** |
@@ -358,15 +358,19 @@ Set-NetConnectionProfile -InterfaceAlias "イーサネット" -NetworkCategory P
 
 ## Set-PrintersMonochrome.ps1 — DocuCentre / Apeos を白黒に
 
-プリンターの名前かドライバー名に `DocuCentre` か `Apeos`(ApeosPort など)が入っているものを全部探して、印刷の既定値を白黒にします。
+プリンターの名前かドライバー名に `DocuCentre` か `Apeos`(ApeosPort など)が入っているものを全部探して、プリンター自体の既定(「詳細設定」→「標準の設定」)を白黒にします。
 
-1. 対象のプリンターと、今の既定(カラー / 白黒)を表示
-2. 設定
+1. 対象のプリンターと、ドライバー名、今の既定(カラー / 白黒)を表示
+2. 色が入っている場所を白黒にして書き込む
 3. 設定後にもう一度読み直して、白黒になったかを確かめる
 
-- プリンター自体の既定値を変えるので、PC全体(全ユーザー)に効く
+- 富士フイルムのドライバーは、色を Windows 標準の「カラー/白黒」ではなくドライバー専用の部分にしまっている。標準の方を変えても印刷画面はカラーのままなので、ドライバーごとに調べた場所を直接書き換える
+- 対応しているドライバー(スクリプトの `$DRIVERS`)
+  - DocuCentre-VI C3371(FF K043a): 1204 バイト目(長さ 1744)
+  - Apeos C4570: 1188 バイト目(長さ 1916)
+- 載っていないドライバーは触らずに [NG] を出す。足すときは、「標準の設定」を白黒にしたときとカラーにしたときの `HKLM:\SYSTEM\CurrentControlSet\Control\Print\Printers\<プリンター名>` の `Default DevMode` を比べて、違うバイトの場所と長さを `$DRIVERS` に書く
+- プリンター自体の既定値を変えるので、PC全体に効く。ただし、すでにそのプリンターの「印刷設定」を保存したことがあるユーザーは個人の設定が優先される
 - プリンターを追加したあとに流す
-- ドライバーによっては効かないことがある。そのときは「プリンターのプロパティ」→「詳細設定」→「既定値」で白黒にする
 
 ## Set-DefaultPrinterDocuWorks.ps1 — 通常使うプリンターを DocuWorks に
 
