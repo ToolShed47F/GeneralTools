@@ -38,7 +38,7 @@
 $PATTERNS = @('*DocuCentre*', '*Apeos*')
 
 # ドライバーごとの「色が入っている場所」。白黒 = 1 / カラー = 0
-#   Enabled: $true なら白黒にする。$false にすると、そのドライバーのプリンターは触らずに飛ばす(NG にはしない)
+#   Enabled: $true なら白黒にする。$false にすると、そのドライバーのプリンターは対象から外す(何も表示しない)
 #   Driver : ドライバー名に入っていれば、このドライバーとみなす
 #   Version: ドライバーのバージョン。違ったら色の場所がずれているかもしれないので触らない
 #   Length : 設定データ(Default DevMode)の長さ。違ったら別物とみなして触らない
@@ -151,6 +151,10 @@ Write-Host '=== DocuCentre / Apeos のプリンターを白黒にする ===' -Fo
 $targets = @(Get-Printer | Where-Object {
     $p = $_
     $PATTERNS | Where-Object { $p.Name -like $_ -or $p.DriverName -like $_ }
+} | Where-Object {
+    # 表で無効(Enabled = $false)にしたドライバーのプリンターは、最初から対象に入れない
+    $i = Find-DriverInfo $_.DriverName
+    $null -eq $i -or $i.Enabled
 } | Sort-Object Name)
 
 if ($targets.Count -eq 0) {
@@ -170,11 +174,6 @@ foreach ($t in $targets) {
     if ($null -eq $info) {
         Write-Host "[NG] $($t.Name): ドライバー「$($t.DriverName)」は色の場所がまだわかっていません" -ForegroundColor Red
         $ng = $true
-        continue
-    }
-
-    if (-not $info.Enabled) {
-        Write-Host "[SKIP] $($t.Name): 表で無効(Enabled = `$false)にしてあるので触りません" -ForegroundColor DarkGray
         continue
     }
 
