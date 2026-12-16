@@ -29,6 +29,7 @@
 - [PowerShell 7 のインストール](#powershell-7-のインストール)
 - [Git の変更履歴を見る](#git-の変更履歴を見る)
 - [GitHub Copilot CLI](#github-copilot-cli)
+- [プロキシを使っているか確認する](#プロキシを使っているか確認する)
 
 ---
 
@@ -707,3 +708,19 @@ copilot                          # 起動(初回は GitHub ログイン)
 
 古い `gh copilot suggest` / `gh copilot explain` は GitHub CLI の拡張機能で、コマンドの提案や説明だけをするもの。
 
+## プロキシを使っているか確認する
+
+プロキシの設定は2か所あり、片方だけ設定されていることもある。
+
+設定アプリ(「ネットワークとインターネット」→「プロキシ」)のプロキシ。ログインしているユーザーごとの設定で、Edge や Chrome など普通のアプリが使う。
+```powershell
+Get-ItemProperty "HKCU:\Software\Microsoft\Windows\CurrentVersion\Internet Settings" | Select-Object ProxyEnable, ProxyServer, AutoConfigURL
+```
+
+- `ProxyEnable` が `1` なら手動のプロキシがオンで、`ProxyServer` にそのアドレスが入っている。
+- `AutoConfigURL` に何か入っていれば、自動設定のスクリプトを使っている。
+
+Windows Update など、裏で動くサービス用のプロキシ(WinHTTP)。PC全体の設定。
+```powershell
+netsh winhttp show proxy
+```
