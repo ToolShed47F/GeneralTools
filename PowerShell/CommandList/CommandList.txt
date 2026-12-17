@@ -37,6 +37,8 @@ irm https://github.com/ToolShed47F/GeneralTools/raw/main/PowerShell/CommandList/
 ・「Git の変更履歴を見る」
 ・「GitHub Copilot CLI」
 ・「プロキシを使っているか確認する」
+・「テスト用のユーザーを作る・消す」
+・「共有フォルダにゲストでつなぐ(テスト用)」
 
 ■ 大文字と小文字の区別
 ------------------------------------------------------------
@@ -754,3 +756,56 @@ Windows Update など、裏で動くサービス用のプロキシ(WinHTTP)。PC
 ┌────────────────────────────────────────
 netsh winhttp show proxy
 └────────────────────────────────────────
+
+■ テスト用のユーザーを作る・消す
+------------------------------------------------------------
+
+キッティングのスクリプトが「初めてログオンするユーザー」に効いたかを確かめるときなどに使う。管理者として実行した PowerShell で。
+
+パスワードなしで作る(名前は毎回変える):
+
+┌────────────────────────────────────────
+New-LocalUser -Name kittest03 -NoPassword -AccountNeverExpires
+Set-LocalUser -Name kittest03 -PasswordNeverExpires $true
+Add-LocalGroupMember -Group Users -Member kittest03
+Get-LocalUser kittest03
+
+└────────────────────────────────────────
+
+プロファイル(C:\Users\kittest03)ごと消す。そのユーザーはサインアウトしておく:
+
+┌────────────────────────────────────────
+Remove-LocalUser -Name kittest03
+Get-CimInstance Win32_UserProfile | Where-Object { $_.LocalPath -like '*\kittest03' } | Remove-CimInstance
+
+└────────────────────────────────────────
+
+・1行目だけだとアカウントが消えるだけで、ユーザーフォルダが残る。2行目でフォルダとレジストリの情報もまとめて消える。
+
+■ 共有フォルダにゲストでつなぐ(テスト用)
+------------------------------------------------------------
+
+つなぐ側の PC で、管理者として実行した PowerShell で。Home エディションで gpedit がなくても使える。
+
+許可する(グループポリシーの「安全でないゲスト ログオンを有効にする」と「SMB 署名を必須にする」のオフと同じ):
+
+┌────────────────────────────────────────
+Set-SmbClientConfiguration -EnableInsecureGuestLogons $true -RequireSecuritySignature $false -Force
+Get-SmbClientConfiguration | Select-Object EnableInsecureGuestLogons, RequireSecuritySignature
+
+└────────────────────────────────────────
+
+元に戻す:
+
+┌────────────────────────────────────────
+Set-SmbClientConfiguration -EnableInsecureGuestLogons $false -RequireSecuritySignature $true -Force
+Get-SmbClientConfiguration | Select-Object EnableInsecureGuestLogons, RequireSecuritySignature
+
+└────────────────────────────────────────
+
+・ゲストで入れるのは、次の全部がそろったときだけ(2026年12月、Windows 11 の2台で確認)。
+  ・共有する側: パスワード保護共有がオフ(設定 → ネットワークとインターネット → ネットワークの詳細設定 → 共有の詳細設定)
+  ・つなぐ側: 上の「許可する」コマンドを実行済み
+  ・共有する側のフォルダ: 共有タブ(詳細な共有 → アクセス許可)とセキュリティタブの両方に Everyone
+・共有する側に、つなぐ側と同じユーザー名・パスワードのユーザーがいると、ゲストではなくそのユーザーとして入れてしまう。ゲストを試すときは、共有する側にいない名前のユーザーでつなぐ側にサインインする。
+・設定を変えたあとは、つなぐ側でサインアウトしてからもう一度試す(前の接続の結果が残っているため)。
